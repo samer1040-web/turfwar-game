@@ -2249,3 +2249,4 @@ function showGraphicsHelp() {
   status.replaceChildren(box);
   track('error_shown', { where: 'boot', message: `no webgl (${kind})` });
 }
+}
