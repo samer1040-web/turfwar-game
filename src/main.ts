@@ -66,6 +66,7 @@ window.addEventListener('popstate', function() {
 
 const matchId = params.get('match_id');
 const matchSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
+const userEmailParam = params.get('email') || '';
 const hashParams = new URLSearchParams(location.hash.slice(1));
 const challengeMatchId = hashParams.get('match');
 const challengeToken = hashParams.get('token');
@@ -1482,7 +1483,7 @@ async function start(action: Action, retried = false) {
     : action === 'start' ? { kind: 'start', size: perTeam(), mode, mapId: map, bots: false, isPublic }
     :          { kind: 'start', size: params.get('size') === '6' ? 6 : 1, mode: 'elimination', mapId: params.get('size') === '6' ? 'citadel' : map, bots: true, isPublic: true };
   
-  let link: GameLink;
+    let link: GameLink;
   try {
     link = via === 'online'
       ? await connectOnline(name, teamChoice, how, s => { status.textContent = s; }, { reuse: lobbyLink, before: assetsLoad })
@@ -1493,6 +1494,22 @@ async function start(action: Action, retried = false) {
       : via === 'lab'
         ? new OfflineLink(rules.mapId, name, teamChoice, {}, true)
         : new OfflineLink(rules.mapId, name, teamChoice, {noBots: true, ...(rules.mode === 'sabotage' ? SABOTAGE : ELIMINATION), teamSize: perTeam(), botSkill, freeBuy: params.has('freebuy') });
+
+    // 👇 [إضافة أمنية]: ربط المباراة بخادم SpacetimeDB 👇
+    if (link && matchId && userEmailParam && matchSecret) {
+        try {
+            await (link as any).reducers.bindRanked({
+                matchId: matchId,
+                email: userEmailParam,
+                secret: matchSecret
+            });
+            console.log("✅ تم ربط المباراة بنجاح");
+        } catch (error) {
+            console.error("❌ فشل ربط المباراة:", error);
+        }
+    }
+    // 👆 نهاية الإضافة الأمنية 👆
+
   } catch (error) {
     if (duel?.kind === 'join') {
       starting = undefined; joiningRoom = -1;
@@ -2087,40 +2104,7 @@ async function boot() {
                     }).then(res => res.json()).then(data => console.log("✅ Telegram 3 points added:", data)).catch(err => console.error("❌ Points error:", err));
                 }
             } else {
-                const result = isWin ? 'win' : isDraw ? 'draw' : 'loss';
-                if (!userEmailParam || !matchId || !matchSecret) {
-                    console.warn('missing email/match_id/secret: result not sent');
-                } else {
-                    fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
-                        method: 'POST',
-                        headers: { 
-                            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA', 
-                            'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA', 
-                            'Content-Type': 'application/json' 
-                        },
-                        body: JSON.stringify({
-                            p_match_id: matchId,
-                            p_email: userEmailParam,
-                            p_secret: matchSecret,
-                            p_result: result
-                        })
-                    })
-                    .then(async res => {
-                        const text = await res.text();
-                        console.log('finish_3d_match', res.status, text);
-                        if (!text) {
-                            console.warn("الرد من قاعدة البيانات فارغ (الغرفة لم يتم العثور عليها)");
-                            return { error: "Empty response" };
-                        }
-                        try { return JSON.parse(text); } catch(e) { return { error: text }; }
-                    })
-                    .then(data => {
-                        console.log("Room points processed:", data);
-                        if (data.error) alert("خطأ في النقاط: " + data.error);
-                    })
-                    .catch(err => console.error("Fetch error:", err));
-                }
-            }
+                
             // 👆 نهاية إرسال النتيجة 👆
 
             const winOverlay = document.createElement('div');

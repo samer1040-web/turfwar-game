@@ -8,15 +8,15 @@ import type { Vec3 } from '../../shared/math';
  */
 export const ASSIST = {
   /** Half-angle (radians) inside which friction starts; full friction inside `inner`. */
-  outer: 7 * Math.PI / 180,
-  inner: 2.5 * Math.PI / 180,
+  outer: 4 * Math.PI / 180,
+  inner: 1.5 * Math.PI / 180,
   /** Look speed kept at full friction. */
-  slow: 0.5,
+  slow: 0.75,
   /** Magnetism: only while firing, inside this half-angle, at most this many radians per second. */
-  pullCone: 5 * Math.PI / 180,
-  pullRate: 0.35,
+  pullCone: 3 * Math.PI / 180,
+  pullRate: 0.18,
   /** Ignored beyond this range (m). */
-  range: 60,
+  range: 40,
 };
 
 export interface AssistResult {
@@ -42,6 +42,8 @@ export function anglesTo(eye: Vec3, p: Vec3) {
  */
 export function aimAssist(o: { eye: Vec3; yaw: number; pitch: number; targets: readonly Vec3[]; firing: boolean; dt: number; zoom?: number }): AssistResult {
   const zoom = Math.max(1, o.zoom ?? 1);
+  const scoped = zoom > 1;
+  if (scoped) return { lookScale: 1, yaw: 0, pitch: 0 };
   let best: { off: number; dyaw: number; dpitch: number; p: Vec3 } | undefined;
   for (const p of o.targets) {
     const a = anglesTo(o.eye, p);
@@ -54,13 +56,10 @@ export function aimAssist(o: { eye: Vec3; yaw: number; pitch: number; targets: r
   if (!best) return none;
   const outer = ASSIST.outer / zoom, inner = ASSIST.inner / zoom;
   if (best.off > outer) return none;
-  const t = Math.min(1, Math.max(0, (outer - best.off) / (outer - inner)));
+  if (o.firing) return { lookScale: 1, yaw: 0, pitch: 0, target: best.p };
+  const frictionOuter = scoped ? ASSIST.outer / 2 : outer;
+  const frictionInner = scoped ? ASSIST.inner / 2 : inner;
+  const t = Math.min(1, Math.max(0, (frictionOuter - best.off) / (frictionOuter - frictionInner)));
   const lookScale = 1 - (1 - ASSIST.slow) * t;
-  let yaw = 0, pitch = 0;
-  if (o.firing && best.off < ASSIST.pullCone / zoom && best.off > 1e-4) {
-    const step = Math.min(best.off, ASSIST.pullRate * o.dt);
-    yaw = best.dyaw / best.off * step;
-    pitch = best.dpitch / best.off * step;
-  }
-  return { lookScale, yaw, pitch, target: best.p };
+  return { lookScale, yaw: 0, pitch: 0, target: best.p };
 }
