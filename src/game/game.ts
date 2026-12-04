@@ -71,7 +71,7 @@ const frustum = new THREE.Frustum(), projScreen = new THREE.Matrix4(), lodSphere
 interface Remote { view: SoldierView; buffer: InterpBuffer<Sample>; pos: THREE.Vector3; crouch: number; yaw: number; pitch: number; stepDist: number; last?: THREE.Vector3; peek: number; peekSide: PeekSide }
 
 export class Game {
-      private challengeMatchId?: string;
+  private challengeMatchId?: string;
   private hasReportedStart = false;
   private challengeToken?: string;
 
@@ -377,7 +377,6 @@ export class Game {
       if (chat !== undefined && !chatDisabled()) { this.input.clear(); this.hud.openChat(chat, text => this.link.say(text, chat)); }
       const usePressed = this.seated ? this.input.take('exitVehicle') : this.input.take('use');
       
-      // --- بداية التصحيح: التحقق من وجود الاتصال (link) ---
       if (usePressed && me?.alive) {
         if (!link) {
           console.warn("تم تجاهل طلب الالتقاط: الاتصال بالسيرفر مفقود.");
@@ -394,7 +393,6 @@ export class Game {
           this.weaponPickupRetry = { index: weaponPickup, at: now + 300, until: now + 2000 };
         }
       }
-      // --- نهاية التصحيح ---
 
       const pendingPickup = this.weaponPickupRetry;
       if (pendingPickup) {
@@ -436,7 +434,6 @@ export class Game {
         this.player.spawnFrom(me); this.spectating = -1; this.shownWeapon = ''; this.deployed = true; 
       }
       else if (me.alive) { 
-        // ✅ فحص: إذا كان السلاح في السيرفر يختلف عن السلاح في العميل، قم بتحديثه فوراً
         if (this.player.weapons[0] !== me.weapons[0] || this.player.weapons[1] !== me.weapons[1]) {
           this.player.spawnFrom(me);
           this.shownWeapon = '';
@@ -1190,6 +1187,24 @@ export class Game {
   }
 
   private handleEvent(e: MatchEvent, state: MatchState, myId: number) {
+    const settleMatch = (_result: string) => {
+      const _mId = new URLSearchParams(location.search).get('match_id');
+      const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
+      const _mEmail = new URLSearchParams(location.search).get('email') || '';
+      if (!_mId || !_mSecret || !_mEmail) return;
+
+      const _headers = {
+        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+        'Content-Type': 'application/json'
+      };
+
+      fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
+        method: 'POST', headers: _headers, 
+        body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
+      }).then(r => r.json()).then(d => console.log('Settle:', d)).catch(console.error);
+    };
+
     const find = (id: number) => state.soldiers.find(s => s.id === id);
     const me = find(myId);
     switch (e.type) {
@@ -1258,6 +1273,25 @@ export class Game {
         break;
       }
       case 'kill': {
+        if (!this.hasReportedStart && this.link.mode === 'online') {
+            this.hasReportedStart = true;
+            const urlParams = new URLSearchParams(window.location.search);
+            const mId = urlParams.get('match_id');
+            const mSecret = new URLSearchParams(window.location.hash.slice(1)).get('s') || '';
+            
+            if (mId && mSecret) {
+                fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/mark_match_started', {
+                    method: 'POST',
+                    headers: {
+                        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+                        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ p_match_id: mId, p_secret: mSecret })
+                }).catch(err => console.error("Failed to mark match started:", err));
+            }
+        }
+
         const killer = find(e.killer), victim = find(e.victim);
         this.tally.kill(e, myId);
         this.hud.killfeed(killer, victim, e.weapon, e.head, e.killer === myId || e.victim === myId);
@@ -1362,7 +1396,10 @@ export class Game {
       case 'phase': {
         if (e.phase === 'ended') {
           this.summary = this.summarize(state);
-                    // 👇 إرسال نتيجة التحدي الممول للسيرفر 👇
+          
+          const _res = e.winner === -1 ? 'draw' : (e.winner === this.myTeam ? 'win' : 'loss');
+          settleMatch(_res);
+
           if (this.challengeMatchId && this.challengeToken) {
             const won = e.winner === this.myTeam;
             fetch('https://kirsjemjkstvnuqpwian.supabase.co/functions/v1/game-bridge', {
@@ -1386,34 +1423,6 @@ export class Game {
           this.hud.comeBack = t('prog.tomorrow', { n: next, xp: dailyXp(next) });
           if (e.winner === -1) this.hud.announce(t('hud.draw'), t('hud.matchDrawn'), 'var(--ink)');
           else this.hud.announce(t(won ? 'hud.victory' : 'hud.defeat'), t('hud.winsMatch', { team: teamName(e.winner) }), won ? 'var(--accent)' : 'var(--crimson)');
-          const _mId = new URLSearchParams(location.search).get('match_id');
-const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
-const _mEmail = new URLSearchParams(location.search).get('email') || '';
-if (_mId && _mSecret && _mEmail) {
-  const _result = e.winner === -1 ? 'draw'
-                 : e.winner === this.myTeam ? null
-                 : 'loss';
-  if (_result) {
-    const _headers = {
-      'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
-      'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
-      'Content-Type': 'application/json'
-    };
-    // أولاً: تسجيل أن المباراة بدأت (لضمان عدم إلغائها)
-    fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/mark_match_started', {
-      method: 'POST',
-      headers: _headers,
-      body: JSON.stringify({ p_match_id: _mId, p_secret: _mSecret })
-    }).catch(() => {}).finally(() => {
-      // ثانياً: إنهاء المباراة وإضافة النقاط
-      fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
-        method: 'POST',
-        headers: _headers,
-        body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
-      }).catch(console.error);
-    });
-  }
-}
           this.matchReturnTimer = setTimeout(() => this.onMatchFinished?.(), MATCH_RESULT_DISPLAY_MS);
         }
         if (e.phase === 'warmup') { this.tally = new MatchTally(); this.summary = undefined; }
@@ -1435,10 +1444,32 @@ if (_mId && _mSecret && _mEmail) {
         break;
       }
       case 'leave': {
+        if (e.id !== myId && e.bot === false) {
+            settleMatch('win');
+        }
+
         const was = this.seen.get(e.id);
         this.seen.delete(e.id);
         const bot = e.bot ?? was?.bot;
-        if (e.id !== myId && bot === false) this.hud.chatNotice('chat.left', e.name, e.team ?? was?.team ?? 0);
+        if (e.id !== myId && bot === false) {
+           this.hud.chatNotice('chat.left', e.name, e.team ?? was?.team ?? 0);
+
+           if (this.challengeMatchId && this.challengeToken && state.phase === 'live') {
+               fetch('https://kirsjemjkstvnuqpwian.supabase.co/functions/v1/game-bridge', {
+                   method: 'POST',
+                   headers: {
+                       'Content-Type': 'application/json',
+                       'Authorization': 'Bearer hasan1234567890@@'
+                   },
+                   body: JSON.stringify({
+                       action: 'finish',
+                       challenge_id: this.challengeMatchId,
+                       token: this.challengeToken,
+                       winner_id: this.link.myId()
+                   })
+               }).catch(err => console.error("Failed to settle challenge on leave:", err));
+           }
+        }
         break;
       }
       case 'spawn': break;
