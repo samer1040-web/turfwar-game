@@ -1394,15 +1394,24 @@ if (_mId && _mSecret && _mEmail) {
                  : e.winner === this.myTeam ? null
                  : 'loss';
   if (_result) {
-    fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
+    const _headers = {
+      'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+      'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+      'Content-Type': 'application/json'
+    };
+    // أولاً: تسجيل أن المباراة بدأت (لضمان عدم إلغائها)
+    fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/mark_match_started', {
       method: 'POST',
-      headers: {
-        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
-        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
-    }).catch(console.error);
+      headers: _headers,
+      body: JSON.stringify({ p_match_id: _mId, p_secret: _mSecret })
+    }).catch(() => {}).finally(() => {
+      // ثانياً: إنهاء المباراة وإضافة النقاط
+      fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
+        method: 'POST',
+        headers: _headers,
+        body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
+      }).catch(console.error);
+    });
   }
 }
           this.matchReturnTimer = setTimeout(() => this.onMatchFinished?.(), MATCH_RESULT_DISPLAY_MS);
