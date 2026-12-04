@@ -1199,11 +1199,11 @@ export class Game {
         'Content-Type': 'application/json'
       };
 
-      fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
+            fetch('https://kirsjemjkstvnuqpwian.supabase.co/functions/v1/game-bridge', {
         method: 'POST', headers: _headers, 
         body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
       })
-            .then(r => r.json()).then(d => console.log('Settle:', d)).catch(console.error);
+      .then(r => r.json()).then(d => console.log('Settle Secure:', d)).catch(console.error);
     };
 
     const find = (id: number) => state.soldiers.find(s => s.id === id);
