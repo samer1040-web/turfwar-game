@@ -1207,13 +1207,7 @@ export class Game {
         method: 'POST', headers: _headers, 
         body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
       })
-      .then(r => r.json().then(data => ({ status: r.status, data })))
-      .then(res => {
-         alert(`✅ تم إرسال الطلب!\nالنتيجة: ${JSON.stringify(res.data)}\nكود الحالة: ${res.status}`);
-      })
-      .catch(err => {
-         alert(`❌ فشل الاتصال بالسيرفر:\n${err.message}`);
-      });
+            .then(r => r.json()).then(d => console.log('Settle:', d)).catch(console.error);
     };
 
     const find = (id: number) => state.soldiers.find(s => s.id === id);
