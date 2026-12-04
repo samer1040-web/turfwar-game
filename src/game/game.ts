@@ -1386,6 +1386,25 @@ export class Game {
           this.hud.comeBack = t('prog.tomorrow', { n: next, xp: dailyXp(next) });
           if (e.winner === -1) this.hud.announce(t('hud.draw'), t('hud.matchDrawn'), 'var(--ink)');
           else this.hud.announce(t(won ? 'hud.victory' : 'hud.defeat'), t('hud.winsMatch', { team: teamName(e.winner) }), won ? 'var(--accent)' : 'var(--crimson)');
+          const _mId = new URLSearchParams(location.search).get('match_id');
+const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
+const _mEmail = new URLSearchParams(location.search).get('email') || '';
+if (_mId && _mSecret && _mEmail) {
+  const _result = e.winner === -1 ? 'draw'
+                 : e.winner === this.myTeam ? null
+                 : 'loss';
+  if (_result) {
+    fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
+      method: 'POST',
+      headers: {
+        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
+    }).catch(console.error);
+  }
+}
           this.matchReturnTimer = setTimeout(() => this.onMatchFinished?.(), MATCH_RESULT_DISPLAY_MS);
         }
         if (e.phase === 'warmup') { this.tally = new MatchTally(); this.summary = undefined; }
