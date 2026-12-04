@@ -1187,11 +1187,15 @@ export class Game {
   }
 
   private handleEvent(e: MatchEvent, state: MatchState, myId: number) {
-    const settleMatch = (_result: string) => {
+        const settleMatch = (_result: string) => {
       const _mId = new URLSearchParams(location.search).get('match_id');
       const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
       const _mEmail = new URLSearchParams(location.search).get('email') || '';
-      if (!_mId || !_mSecret || !_mEmail) return;
+      
+      if (!_mId || !_mSecret || !_mEmail) {
+         alert(`❌ بيانات ناقصة في الرابط!\n\nرقم المباراة: ${_mId || 'غير موجود'}\nالايميل: ${_mEmail || 'غير موجود'}\nالسر: ${_mSecret ? 'موجود' : 'غير موجود'}`);
+         return;
+      }
 
       const _headers = {
         'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
@@ -1202,7 +1206,14 @@ export class Game {
       fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/finish_3d_match', {
         method: 'POST', headers: _headers, 
         body: JSON.stringify({ p_match_id: _mId, p_email: _mEmail, p_secret: _mSecret, p_result: _result })
-      }).then(r => r.json()).then(d => console.log('Settle:', d)).catch(console.error);
+      })
+      .then(r => r.json().then(data => ({ status: r.status, data })))
+      .then(res => {
+         alert(`✅ تم إرسال الطلب!\nالنتيجة: ${JSON.stringify(res.data)}\nكود الحالة: ${res.status}`);
+      })
+      .catch(err => {
+         alert(`❌ فشل الاتصال بالسيرفر:\n${err.message}`);
+      });
     };
 
     const find = (id: number) => state.soldiers.find(s => s.id === id);
