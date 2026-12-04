@@ -386,6 +386,7 @@ type MatchRow = Parameters<Ctx['db']['match']['insert']>[0];
 type ClockRow = Parameters<Ctx['db']['clock']['insert']>[0];
 type VehicleRow = Parameters<Ctx['db']['vehicle']['insert']>[0];
 type RoundRow = Pick<MatchState, 'round' | 'roundPhase' | 'roundClock' | 'roundWinner' | 'lossStreak' | 'lastKillTeam' | 'weaponPickups'> & { bomb: BombState };
+
 type Command =
   | { kind: 'fire'; weapon: Slot; origin: { x: number; y: number; z: number }; dir: { x: number; y: number; z: number }; target: number; zone: 'head' | 'body' | 'legs' | ''; point: { x: number; y: number; z: number } }
   | { kind: 'grenade'; origin: { x: number; y: number; z: number }; dir: { x: number; y: number; z: number } }
@@ -1647,25 +1648,6 @@ export const adminOverview = spacetimedb.view({ name: 'admin_overview', public: 
       playerMatches, roundsPlayed, kills, admins: Number(ctx.db.admin.count()),
     }];
   }));
-  export const rankedMatchesReady = spacetimedb.view(
-  { name: 'ranked_matches_ready', public: true },
-  t.array(t.row('RankedMatchReadyRow', {
-    matchId: t.string(),
-    winner: t.i8(),
-    endedAt: t.u64(),
-  })),
-  ctx => {
-      const rows: any[] = [];
-    for (const r of ctx.db.rankedres.iter()) {
-      rows.push({
-        matchId: r.matchId,
-        winner: r.winner,
-        endedAt: r.endedAt
-      });
-    }
-    return rows;
-  }
-);
 
 /** Live rooms: map, mode, size, humans, bots, round and phase (code '' = public). */
 export const adminRooms = spacetimedb.view({ name: 'admin_rooms', public: true },
