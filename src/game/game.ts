@@ -1192,11 +1192,7 @@ export class Game {
       const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
       const _mEmail = new URLSearchParams(location.search).get('email') || '';
       
-      if (!_mId || !_mSecret || !_mEmail) {
-         alert(`❌ بيانات ناقصة في الرابط!\n\nرقم المباراة: ${_mId || 'غير موجود'}\nالايميل: ${_mEmail || 'غير موجود'}\nالسر: ${_mSecret ? 'موجود' : 'غير موجود'}`);
-         return;
-      }
-
+           if (!_mId || !_mSecret || !_mEmail) return;
       const _headers = {
         'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
         'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
