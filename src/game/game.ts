@@ -1257,28 +1257,7 @@ export class Game {
         }
         break;
       }
-            case 'kill': {
-        // 👇 إرسال إشارة بدء المباراة لقاعدة البيانات عند أول قتل 👇
-        if (!this.hasReportedStart && this.link.mode === 'online') {
-            this.hasReportedStart = true;
-            const urlParams = new URLSearchParams(window.location.search);
-            const mId = urlParams.get('match_id');
-            const mSecret = new URLSearchParams(window.location.hash.slice(1)).get('s') || '';
-            
-            if (mId && mSecret) {
-                fetch('https://kirsjemjkstvnuqpwian.supabase.co/rest/v1/rpc/mark_match_started', {
-                    method: 'POST',
-                    headers: {
-                        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
-                        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcnNqZW1qa3N0dm51cXB3aWFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTI0OTMsImV4cCI6MjEwNzcyODQ5M30.him1fOnfpPlCg6DC7dqeVRsr_aOYCmRQ3FpGqK_rygA',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ p_match_id: mId, p_secret: mSecret })
-                }).catch(err => console.error("Failed to mark match started:", err));
-            }
-        }
-        // 👆 نهاية إشارة بدء المباراة 👆
-
+      case 'kill': {
         const killer = find(e.killer), victim = find(e.victim);
         this.tally.kill(e, myId);
         this.hud.killfeed(killer, victim, e.weapon, e.head, e.killer === myId || e.victim === myId);
@@ -1427,31 +1406,11 @@ export class Game {
         if (e.id === myId && me?.alive) { this.player.spawnFrom(me); this.shownWeapon = ''; }
         break;
       }
-            case 'leave': {
+      case 'leave': {
         const was = this.seen.get(e.id);
         this.seen.delete(e.id);
         const bot = e.bot ?? was?.bot;
-        if (e.id !== myId && bot === false) {
-           this.hud.chatNotice('chat.left', e.name, e.team ?? was?.team ?? 0);
-
-           // 👇 إضافة إرسال إشارة الفوز فور خروج الخصم في البطولات 👇
-           if (this.challengeMatchId && this.challengeToken && state.phase === 'live') {
-               fetch('https://kirsjemjkstvnuqpwian.supabase.co/functions/v1/game-bridge', {
-                   method: 'POST',
-                   headers: {
-                       'Content-Type': 'application/json',
-                       'Authorization': 'Bearer hasan1234567890@@'
-                   },
-                   body: JSON.stringify({
-                       action: 'finish',
-                       challenge_id: this.challengeMatchId,
-                       token: this.challengeToken,
-                       winner_id: this.link.myId() // أنت الفائز لأن الخصم خرج
-                   })
-               }).catch(err => console.error("Failed to settle challenge on leave:", err));
-           }
-           // 👆 نهاية الإضافة 👆
-        }
+        if (e.id !== myId && bot === false) this.hud.chatNotice('chat.left', e.name, e.team ?? was?.team ?? 0);
         break;
       }
       case 'spawn': break;
