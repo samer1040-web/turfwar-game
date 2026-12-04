@@ -68,22 +68,7 @@ const matchTable = table({ name: 'match', public: true }, {
    */
   code: t.string().default(''),
 });
-const rankedTable = table({ name: 'ranked', public: false }, {
-  identity: t.identity().primaryKey(),
-  room: t.u32(),
-  matchId: t.string(),
-  email: t.string(),
-  secret: t.string(),
-  boundAt: t.u64(),
-});
-const rankedResTable = table({ name: 'rankedres', public: false }, {
-  id: t.u64().primaryKey().autoInc(),
-  matchId: t.string(),
-  room: t.u32(),
-  winner: t.i8(),
-  endedAt: t.u64(),
-  playersJson: t.string(),
-});
+
 /** Per-tick server bookkeeping per room (id = room), kept out of the public match row so it is not broadcast 30×/s. */
 const clockTable = table({ name: 'clock' }, {
   id: t.u8().primaryKey(),
@@ -368,7 +353,7 @@ const consentTable = table({ name: 'player_consent' }, {
 const tickTable = table({ name: 'tick_schedule' }, { scheduledId: t.u64().primaryKey().autoInc(), scheduledAt: t.scheduleAt(), room: t.u8().default(0) });
 
 const spacetimedb = schema({
-  match: matchTable, ranked: rankedTable, rankedres: rankedResTable, clock: clockTable, soldier: soldierTable, roster: rosterTable, frame: frameTable, botBrain: brainTable,
+  match: matchTable, clock: clockTable, soldier: soldierTable, roster: rosterTable, frame: frameTable, botBrain: brainTable,
   point: pointTable, body: bodyTable, player: playerTable, inbox: inboxTable, command: commandTable, history: historyTable,
   matchEvent: eventTable, tickSchedule: tickTable, profile: profileTable, counter: counterTable,
   vehicle: vehicleTable, vehicleInbox: vehicleInboxTable, playerSeen: seenTable,
@@ -378,6 +363,7 @@ const spacetimedb = schema({
   playerConsent: consentTable, afkKick: afkKickTable, afkHour: afkHourTable,
 });
 export default spacetimedb;
+
 type Ctx = ReducerCtx<InferSchema<typeof spacetimedb>>;
 type SoldierRow = Parameters<Ctx['db']['soldier']['insert']>[0];
 type RosterRow = Parameters<Ctx['db']['roster']['insert']>[0];
@@ -662,11 +648,6 @@ function withMatch<T>(ctx: Ctx, room: number, fn: (state: MatchState, sim: SimCo
   save(ctx, loaded, events, frame);
   storeIds(ctx, loaded.state.nextId);
   recordStats(ctx, loaded.state, events);
-    for (const e of events) {
-    if (e.type === 'phase' && e.phase === 'ended') {
-      recordRankedResult(ctx, room, e.winner, loaded.state.soldiers);
-    }
-  }
   return result;
 }
 
@@ -976,25 +957,6 @@ function enterRoom(ctx: Ctx, room: number, name: string, team: number) {
   noteFirsts(ctx, ctx.sender, { room: true });
   countRoom(ctx, 'joins');
 }
-function recordRankedResult(ctx: Ctx, room: number, winner: number, soldiers: { id: number; team: number }[]) {
-  const groups = new Map<string, { email: string; secret: string; team: number }[]>();
-  const used: Identity[] = [];
-  for (const p of ctx.db.player.iter()) {
-    if (p.room !== room) continue;
-    const b = ctx.db.ranked.identity.find(p.identity);
-    if (!b || b.room !== room) continue;
-    const s = soldiers.find(x => x.id === p.soldierId);
-    if (!s) continue;
-    const list = groups.get(b.matchId) ?? [];
-    list.push({ email: b.email, secret: b.secret, team: s.team });
-    groups.set(b.matchId, list);
-    used.push(p.identity);
-  }
-  for (const [matchId, players] of groups) {
-    ctx.db.rankedres.insert({ id: 0n, matchId, room, winner, endedAt: micros(ctx), playersJson: JSON.stringify(players) });
-    for (const id of used) ctx.db.ranked.identity.delete(id);
-  }
-}
 
 /**
  * Play Online (and Quick Play, which is Play Online with any mode and any map): the fullest public
@@ -1256,25 +1218,6 @@ export const joinRoom = spacetimedb.reducer({ name: t.string(), code: t.string()
   enterRoom(ctx, room, name, team);
 });
 
-export const bindRanked = spacetimedb.reducer(
-  { matchId: t.string(), email: t.string(), secret: t.string() },
-  (ctx, { matchId, email, secret }) => {
-    const me = ctx.db.player.identity.find(ctx.sender);
-    if (!me || !ctx.db.soldier.id.find(me.soldierId)) throw new SenderError('Join a room first');
-
-    const cleanMatch = matchId.trim();
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanSecret = secret.replace(/^#?s=/, '').trim();
-    if (!cleanMatch || cleanMatch.length > 64 || !cleanEmail || cleanEmail.length > 254 || !cleanSecret || cleanSecret.length > 128) {
-      throw new SenderError('Bad ranked binding');
-    }
-
-    const row = { identity: ctx.sender, room: me.room, matchId: cleanMatch, email: cleanEmail, secret: cleanSecret, boundAt: micros(ctx) };
-    if (ctx.db.ranked.identity.find(ctx.sender)) ctx.db.ranked.identity.update(row);
-    else ctx.db.ranked.insert(row);
-  },
-);
-
 /** Join a public room picked from the lobby's room list (private rooms need their code). */
 export const joinPublic = spacetimedb.reducer({ name: t.string(), room: t.u8(), team: t.i8() }, (ctx, { name, room, team }) => {
   const row = ctx.db.match.id.find(room);
@@ -1282,6 +1225,7 @@ export const joinPublic = spacetimedb.reducer({ name: t.string(), room: t.u8(), 
   refuseAfterAfk(ctx, room);
   enterRoom(ctx, room, name, team);
 });
+
 /** Sent once after connecting: the browser's time zone and language (cleaned and capped: tz 64, lang 16). */
 export const hello = spacetimedb.reducer({ tz: t.string(), lang: t.string() }, (ctx, { tz, lang }) => { markSeen(ctx, cleanHello(tz, lang)); });
 
