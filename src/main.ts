@@ -463,7 +463,7 @@ if (tabPublic && tabPrivate && chatPublicView && chatPrivateView) {
         chatPublicView.style.display = 'none';
     });
 }
-menu.style.display = (params.get('autostart') || params.get('match_id')) ? 'none' : 'flex';
+menu.style.display = (params.get('autostart') || params.get('match_id') || params.get('match')) ? 'none' : 'flex';
 document.body.classList.add('menu-open');
 renderClickwrap();
 
