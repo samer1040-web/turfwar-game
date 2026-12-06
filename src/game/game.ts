@@ -1189,7 +1189,7 @@ export class Game {
   private handleEvent(e: MatchEvent, state: MatchState, myId: number) {
         const settleMatch = (_result: string) => {
       const _mId = new URLSearchParams(location.search).get('match_id');
-      const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
+      const _mSecret = new URLSearchParams(location.hash.slice(1)).get('s') || new URLSearchParams(location.search).get('token') || new URLSearchParams(location.search).get('s') || '';
       const _mEmail = new URLSearchParams(location.search).get('email') || '';
       
            if (!_mId || !_mSecret || !_mEmail) return;

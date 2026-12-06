@@ -65,7 +65,7 @@ window.addEventListener('popstate', function() {
 // 👆 نهاية كود زر الرجوع 👆
 
 const matchId = params.get('match_id');
-const matchSecret = new URLSearchParams(location.hash.slice(1)).get('s') || '';
+const matchSecret = new URLSearchParams(location.hash.slice(1)).get('s') || params.get('token') || params.get('s') || '';
 const hashParams = new URLSearchParams(location.hash.slice(1));
 const challengeMatchId = hashParams.get('match');
 const challengeToken = hashParams.get('token');
